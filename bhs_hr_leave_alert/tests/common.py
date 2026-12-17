@@ -32,10 +32,15 @@ class LeaveAlertCase(TransactionCase, MockEmail):
                 for day in range(5) for hour in (8, 13)
             ],
         })
-        # Odoo 20: paid time off = a work entry type with code 016.00. Existing types may have leaves (frozen
-        # allocation requirement), so use a fresh one for the company country (types are filtered by country).
+        # Odoo 20 may already provide the legal leave type for this country.
         cls.env.company.country_id = cls.env.ref('base.vn')
-        cls.paid_type = cls.env['hr.work.entry.type'].create({
+        cls.paid_type = cls.env['hr.work.entry.type'].search([
+            ('code', '=', '016.00'),
+            ('country_id', '=', cls.env.ref('base.vn').id),
+            ('requires_allocation', '=', True),
+        ], limit=1)
+        if not cls.paid_type:
+            cls.paid_type = cls.env['hr.work.entry.type'].create({
             'name': 'HLA Legal leave',
             'code': '016.00',
             'country_id': cls.env.ref('base.vn').id,
@@ -45,7 +50,7 @@ class LeaveAlertCase(TransactionCase, MockEmail):
             'leave_validation_type': 'hr',
             'time_off_selectable': True,
             'employee_requests': True,
-        })
+            })
         cls.other_type = cls.env['hr.work.entry.type'].create({
             'name': 'HLA Other Time Off',
             'code': 'HLA.OTHER',
