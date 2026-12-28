@@ -68,16 +68,31 @@ class BHSHrLeave(models.Model):
 
             if not allocation:
                 raise ValidationError(_(
-                    "You do not have a valid leave allocation covering the selected dates.\n"
-                    "Please request an allocation for this period or split the leave by year."
+                    "%(employee)s has no valid %(time_off_type)s allocation covering the selected dates.\n"
+                    "Please request an allocation for this period or split the leave by year.",
+                    employee=leave.employee_id.name,
+                    time_off_type=leave.work_entry_type_id.name,
                 ))
 
-    @api.onchange('employee_id', 'request_date_from', 'request_date_to')
+    @api.onchange('request_date_from', 'request_date_to')
     def _onchange_work_entry_type_id(self):
-        """Keep the paid time off type on the form; the period constraint refuses the save instead.
+        """Keep a type requiring allocation when the dates change; the period constraint refuses the save instead.
 
-        Odoo 20: the core onchange swaps a type without allocation and reads the HR-only employee country.
+        The core onchange silently swaps such a type when no allocation covers the dates. On older Odoo 20 builds
+        (e.g. 20.0.20260926) it also reads the HR-only employee country, so an employee without HR rights gets an
+        Access Error.
         """
+        others = self.filtered(lambda leave: not leave.work_entry_type_id.requires_allocation)
+        if others:
+            return super(BHSHrLeave, others)._onchange_work_entry_type_id()
+        return None
+
+    @api.onchange('employee_id')
+    def _hla_onchange_employee_id(self):
+        """Let core reselect the type for an officer changing the employee; paid time off is always kept."""
+        if not self.env.user.has_group('hr_holidays.group_hr_holidays_user'):
+            # core may read HR-only data: same rule as for a date change
+            return self._onchange_work_entry_type_id()
         others = self.filtered(lambda leave: not self._hla_is_paid_time_off(leave.work_entry_type_id))
         if others:
             return super(BHSHrLeave, others)._onchange_work_entry_type_id()

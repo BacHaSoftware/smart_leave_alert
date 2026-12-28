@@ -39,3 +39,11 @@ msgid ""
 "You have used more annual leave days than the number of months you have "
 "worked this year. These leave days may be revoked if you leave your job."
 msgstr ""
+
+#. module: bhs_hr_leave_alert
+#. odoo-python
+#: code:addons/bhs_hr_leave_alert/models/hr_leave.py:0
+msgid ""
+"%(employee)s has no valid %(time_off_type)s allocation covering the selected dates.\n"
+"Please request an allocation for this period or split the leave by year."
+msgstr ""

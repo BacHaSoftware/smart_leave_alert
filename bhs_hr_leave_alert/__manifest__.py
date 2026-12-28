@@ -1,6 +1,6 @@
 {
     'name': 'Smart Leave Alert',
-    'version': '20.0.1.0.4',
+    'version': '20.0.1.0.5',
     'author': 'Bac Ha Software',
     'website': 'https://bachasoftware.com',
     'maintainer': 'Bac Ha Software',
